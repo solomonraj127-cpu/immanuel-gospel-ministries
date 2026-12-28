@@ -52,7 +52,7 @@ const CONFIG = {
   //   "off"     - the site is somewhere that cannot receive forms, such as
   //               GitHub Pages. The Prayer page then shows the church's phone
   //               numbers and emails instead of the form.
-  formMode: "email",
+  formMode: "off",
 
   // Where prayer requests are emailed when formMode is "email". The first time,
   // FormSubmit sends this address one email with a button to confirm. Nothing
