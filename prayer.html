@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prayer request | Immanuel Gospel Ministries</title>
-<meta name="description" content="Send a private prayer request to Immanuel Gospel Ministries, Uppal, Hyderabad. Requests are read only by the church and never shown publicly.">
+<title>Prayer and visit requests | Immanuel Gospel Ministries</title>
+<meta name="description" content="Send a private prayer or visit request to Immanuel Gospel Ministries, Uppal, Hyderabad. It is emailed to the church and never shown publicly.">
 <link rel="canonical" href="https://immanuelgospelministries.in/prayer.html">
 <meta name="theme-color" content="#4A1436">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Immanuel Gospel Ministries">
-<meta property="og:title" content="Ask for prayer - Immanuel Gospel Ministries">
-<meta property="og:description" content="Send a private prayer request to Immanuel Gospel Ministries, Uppal, Hyderabad. Requests are read only by the church and never shown publicly.">
+<meta property="og:title" content="Prayer and visit requests - Immanuel Gospel Ministries">
+<meta property="og:description" content="Send a private prayer or visit request to Immanuel Gospel Ministries, Uppal, Hyderabad. It is emailed to the church and never shown publicly.">
 <meta property="og:url" content="https://immanuelgospelministries.in/prayer.html">
 <meta property="og:image" content="https://immanuelgospelministries.in/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -55,15 +55,15 @@
 </header>
 <main id="main"><section class="pagehead">
   <div class="wrap">
-    <h1>Ask for prayer</h1>
-    <p class="lede">Tell us what you would like prayer for. We would be glad to pray with you.</p>
+    <h1>Prayer and visit requests</h1>
+    <p class="lede">Ask us to pray with you, or tell us about a visit. Your message is emailed to the church.</p>
   </div>
 </section>
 
 <section class="section--tight">
   <div class="wrap" style="max-width:720px">
     <div class="alert alert--ok" id="formOk" role="status" tabindex="-1" hidden>
-      Thank you. Your prayer request has been received, and the church will pray for you.
+      Thank you. Your request has been sent to the church.
     </div>
     <div class="alert alert--bad" id="formBad" role="alert" tabindex="-1" hidden>
       Sorry, your request could not be sent. Please check your internet connection and
@@ -73,7 +73,7 @@
     <!-- Shown instead of the form while formMode in config.js is "off" -->
     <div class="panel" id="prayerContact" hidden>
       <h2>Call or email us</h2>
-      <p>Our online form is not open yet. Until it is, please call or email the church with your prayer request.</p>
+      <p>Our online form is not open yet. Until it is, please call or email the church with your prayer or visit request.</p>
       <ul class="contactlist">
         <li data-phone-item hidden>Phone: <a href="#">&nbsp;</a></li>
         <li data-email-item hidden>Email: <a href="#">&nbsp;</a></li>
@@ -81,11 +81,17 @@
     </div>
 
     <div class="panel">
-      <form id="prayerForm" name="prayer" novalidate>
+      <form id="prayerForm" name="prayer" method="POST" action="/" novalidate>
         <input type="hidden" name="form-name" value="prayer">
         <p class="hp" aria-hidden="true">
           <label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label>
         </p>
+
+        <fieldset class="field choice">
+          <legend>What is your request for?</legend>
+          <label><input type="radio" name="kind" value="prayer" checked> Prayer</label>
+          <label><input type="radio" name="kind" value="visit"> A visit</label>
+        </fieldset>
 
         <div class="field">
           <label for="pname">Your name</label>
@@ -93,20 +99,21 @@
           <input type="text" id="pname" name="name" autocomplete="name" aria-describedby="pnameHint">
         </div>
 
-        <div class="field">
-          <label for="contact">Phone or email</label>
+        <div class="field" id="contactField">
+          <label for="contact">Phone or email <span class="req" id="contactStar" aria-hidden="true" hidden>*</span></label>
           <span class="hint" id="contactHint">Optional. Only if you would like us to reply.</span>
-          <input type="text" id="contact" name="contact" autocomplete="email" aria-describedby="contactHint">
+          <input type="text" id="contact" name="contact" autocomplete="email" aria-describedby="contactHint contactError">
+          <span class="error" id="contactError" hidden>Please give a phone number or email, so we can reply about your visit.</span>
         </div>
 
         <div class="field" id="requestField">
-          <label for="request">Your prayer request <span class="req" aria-hidden="true">*</span></label>
+          <label for="request"><span id="requestLabel">Your prayer request</span> <span class="req" aria-hidden="true">*</span></label>
           <span class="hint" id="requestHint">Required. Please write as much or as little as you wish.</span>
           <textarea id="request" name="request" required aria-describedby="requestHint requestError"></textarea>
-          <span class="error" id="requestError" hidden>Please write your prayer request before sending.</span>
+          <span class="error" id="requestError" hidden>Please write your request before sending.</span>
         </div>
 
-        <button class="btn btn--primary btn--block" type="submit" id="prayerSubmit">Send prayer request</button>
+        <button class="btn btn--primary btn--block" type="submit" id="prayerSubmit">Send request</button>
       </form>
     </div>
 

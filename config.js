@@ -43,22 +43,22 @@ const CONFIG = {
 
   /* ----------------------------------------------------------- WHERE HOSTED */
   // Which kind of web host this site is sitting on. It only changes where
-  // prayer requests are sent.
+  // prayer and visit requests are sent.
   //   "netlify" - the site is on Netlify (netlify.app or a domain pointed at it)
   //   "php"     - the site is on GoDaddy or any ordinary web host, and the
   //               address to send to is set inside the file prayer.php
-  //   "google"  - the site is on GitHub Pages. A small helper inside a
-  //               Google account emails each request to the church.
-  //               Its address goes in prayerHelper below.
+  //   "google"  - works on any host. A small helper inside a Google account
+  //               emails each request to the church. Its address goes in
+  //               prayerHelper below. This is the one in use.
   //   "off"     - the site is somewhere that cannot receive forms, such as
   //               GitHub Pages. The Prayer page then shows the church's phone
   //               numbers and emails instead of the form.
-  formMode: "off",
+  formMode: "google",
 
   // The web address of the Google helper, used when formMode is "google".
   // It starts with https://script.google.com/ and ends with /exec
   // The email address it sends to is set inside the helper itself.
-  prayerHelper: "",
+  prayerHelper: "https://script.google.com/macros/s/AKfycbyPUQw1nZBjdLUr_2tlAN71SsqnK_35X9sAspROdjxqgVQHSVPiN_JaXuPPbwaNFw/exec",
 
   /* --------------------------------------------------------------- CONTACT */
   // Leave "" to hide. A blank phone/email disappears from the footer,

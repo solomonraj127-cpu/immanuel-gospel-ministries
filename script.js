@@ -806,21 +806,46 @@
     var badText = bad.textContent;          /* the ordinary "could not be sent" words */
     var requestField = $("#request"), requestWrap = $("#requestField"), requestError = $("#requestError");
 
+    var contactField = $("#contact"), contactWrap = $("#contactField"), contactError = $("#contactError");
+
+    function forVisit() { return $('input[name="kind"]:checked', form).value === "visit"; }
+    function mark(input, wrap, error, wrong) {
+      wrap.classList.toggle("field--invalid", wrong);
+      error.hidden = !wrong;
+      if (wrong) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    }
+    /* the words change to suit a prayer request or a visit */
+    function showKind() {
+      var visit = forVisit();
+      $("#requestLabel").textContent = visit ? "About the visit" : "Your prayer request";
+      $("#requestHint").textContent = visit
+        ? "Required. Tell us the day and time that suit you, and where."
+        : "Required. Please write as much or as little as you wish.";
+      $("#contactHint").textContent = visit
+        ? "Required, so we can reply to you about the visit."
+        : "Optional. Only if you would like us to reply.";
+      $("#contactStar").hidden = !visit;
+      contactField.required = visit;
+      if (!visit) mark(contactField, contactWrap, contactError, false);
+    }
+    function fromLink() {
+      if (location.hash === "#visit") $('input[value="visit"]', form).checked = true;
+      showKind();
+    }
+    $$('input[name="kind"]', form).forEach(function (r) { r.addEventListener("change", showKind); });
+    window.addEventListener("hashchange", fromLink);
+    fromLink();
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       ok.hidden = true; bad.hidden = true;
 
-      /* the prayer request is the only field we insist on */
-      if (!requestField.value.trim()) {
-        requestWrap.classList.add("field--invalid");
-        requestError.hidden = false;
-        requestField.setAttribute("aria-invalid", "true");
-        requestField.focus();
-        return;
-      }
-      requestWrap.classList.remove("field--invalid");
-      requestError.hidden = true;
-      requestField.removeAttribute("aria-invalid");
+      /* a request always needs its words; a visit also needs a way to reply */
+      var noContact = forVisit() && !contactField.value.trim();
+      var noRequest = !requestField.value.trim();
+      mark(contactField, contactWrap, contactError, noContact);
+      mark(requestField, requestWrap, requestError, noRequest);
+      if (noContact || noRequest) { (noContact ? contactField : requestField).focus(); return; }
 
       submit.disabled = true;
       submit.textContent = "Sending…";
@@ -861,6 +886,7 @@
           throw new Error("Not accepted");
         }
         form.reset();
+        showKind();
         ok.hidden = false;
         ok.focus();
       }).catch(function (e) {
@@ -879,16 +905,15 @@
       }).then(function () {
         clearTimeout(timer);
         submit.disabled = false;
-        submit.textContent = "Send prayer request";
+        submit.textContent = "Send request";
       });
     });
 
     requestField.addEventListener("input", function () {
-      if (requestField.value.trim()) {
-        requestWrap.classList.remove("field--invalid");
-        requestError.hidden = true;
-        requestField.removeAttribute("aria-invalid");
-      }
+      if (requestField.value.trim()) mark(requestField, requestWrap, requestError, false);
+    });
+    contactField.addEventListener("input", function () {
+      if (contactField.value.trim()) mark(contactField, contactWrap, contactError, false);
     });
   }
 
