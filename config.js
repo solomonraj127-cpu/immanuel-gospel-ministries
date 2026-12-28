@@ -23,7 +23,7 @@ const CONFIG = {
     motto:     "Living for Christ",            // Your motto
     since:     "1985",                         // Year the church began
     pastor:    "Pastor Immanuel Raj",          // Pastor's name
-    pastorWith:"wife Parimala Neelima",        // Shown as "with ..." under the name
+    pastorWith:"wife Pastor Parimala Neelima",        // Shown as "with ..." under the name
     address:   "2-20-81/35/A, Chilka Nagar Main Rd, Mallikarjuna Nagar, Uppal, Hyderabad, Telangana 500039, India",
 
     // The exact spot of the church, copied from its own page on Google Maps.
