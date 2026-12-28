@@ -317,6 +317,50 @@
     $$("[data-year]").forEach(function (el) { el.textContent = istParts().year; });
   }
 
+  /* ------------------------------------------- what search engines read -- */
+  /* The church's details in the form Google asks for, taken from config.js so
+     they always match the page. Visitors do not see any of this. */
+  function tellSearchEngines() {
+    var page = pageOf(location.pathname), head = document.head;
+
+    /* an empty Give or Events page should not turn up in a search */
+    if ((page === "give" && !GIVING_ON) || (page === "events" && !EVENTS_ON)) {
+      var no = document.createElement("meta");
+      no.name = "robots"; no.content = "noindex";
+      head.appendChild(no);
+    }
+
+    if (page !== "index") return;
+    var c = CONFIG.church, t = CONFIG.contact, s = CONFIG.services;
+    var canonical = $('link[rel="canonical"]');
+    var home = canonical ? canonical.href : location.href.split(/[?#]/)[0];
+    var hours = [{ day: "Sunday", start: s.sundayStart, end: s.sundayEnd }]
+      .concat((s.weekly || []).filter(function (m) { return m && m.day && m.start && m.end; }))
+      .map(function (m) {
+        return { "@type": "OpeningHoursSpecification", dayOfWeek: "https://schema.org/" + String(m.day).trim(),
+                 opens: ("0" + m.start).slice(-5), closes: ("0" + m.end).slice(-5) };
+      });
+    var church = {
+      "@type": ["Church", "Organization"], "@id": home + "#church",
+      name: c.name, alternateName: c.altName, slogan: c.motto, foundingDate: c.since,
+      url: home, logo: home + "img/logo.svg", image: home + "img/og.jpg",
+      address: c.address, openingHoursSpecification: hours,
+      telephone: [t.phone, t.phone2].filter(Boolean), email: [t.email, t.email2].filter(Boolean),
+      sameAs: [t.youtube].filter(Boolean)
+    };
+    if (c.mapLat && c.mapLng) {
+      church.geo = { "@type": "GeoCoordinates", latitude: Number(c.mapLat), longitude: Number(c.mapLng) };
+    }
+    var tag = document.createElement("script");
+    tag.type = "application/ld+json";
+    tag.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": [
+      { "@type": "WebSite", "@id": home + "#website", url: home, name: c.name, alternateName: c.altName,
+        publisher: { "@id": home + "#church" } },
+      church
+    ] });
+    head.appendChild(tag);
+  }
+
   /* --------------------------------------------- 4. click-to-play video -- */
   /* YouTube will not play an embedded video unless the page sends it a
      Referer header. A page opened straight from a disk (file://) sends none,
@@ -827,7 +871,7 @@
     setupNav();
     fillCommon();
     initArch(); initHome(); initHomeVideo(); initLive(); initMoments(); initEvents();
-    initGive(); initVisit(); initPrayer(); initGallery(); initChurchVideo();
+    initGive(); initVisit(); initPrayer(); initGallery(); initChurchVideo(); tellSearchEngines();
     noteIfNoEmbed();
     /* keep the bar honest if a tab is left open across the start of a service */
     setInterval(function () { renderLiveBar(); updateLiveDot(); }, 30000);
