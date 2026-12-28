@@ -779,12 +779,17 @@
   function initPrayer() {
     var form = $("#prayerForm"); if (!form) return;
 
+    var mode = String(CONFIG.formMode || "netlify").trim();
+    var sendTo = String(CONFIG.prayerEmail || "").trim();
+
     /* nowhere to send a form from here: show how to call or email instead */
-    if (String(CONFIG.formMode || "").trim() === "off") {
+    if (mode === "off" || (mode === "email" && !sendTo)) {
       form.closest(".panel").hidden = true;
       $("#prayerContact").hidden = false;
       return;
     }
+
+    $("#formService").hidden = (mode !== "email");
 
     var ok = $("#formOk"), bad = $("#formBad"), submit = $("#prayerSubmit");
     var badText = bad.textContent;          /* the ordinary "could not be sent" words */
@@ -809,29 +814,53 @@
       submit.disabled = true;
       submit.textContent = "Sending…";
 
-      var data = new URLSearchParams(new FormData(form)).toString();
+      var fields = new FormData(form);
+      var address = "/";
+      var headers = { "Content-Type": "application/x-www-form-urlencoded" };
+      var data = new URLSearchParams(fields).toString();
 
       /* Netlify takes the form posted back to the site itself. An ordinary
          host such as GoDaddy has no such thing, so there the request goes to
-         prayer.php, which emails it on. See "formMode" in config.js. */
-      var usePhp = String(CONFIG.formMode || "netlify").trim() === "php";
+         prayer.php, which emails it on. GitHub Pages can do neither, so there
+         FormSubmit emails it. See "formMode" in config.js. */
+      if (mode === "php") address = "prayer.php";
+      if (mode === "email") {
+        address = "https://formsubmit.co/ajax/" + encodeURIComponent(sendTo);
+        headers = { "Content-Type": "application/json", "Accept": "application/json" };
+        data = JSON.stringify({
+          "Name": fields.get("name").trim() || "(not given)",
+          "Phone or email": fields.get("contact").trim() || "(not given)",
+          "Prayer request": fields.get("request").trim(),
+          _subject: "Prayer request from the website",
+          _template: "box",
+          _honey: fields.get("bot-field")
+        });
+      }
 
       /* On a very weak signal, stop waiting after 30 seconds and say so. */
       var stop = window.AbortController ? new AbortController() : null;
       var timer = setTimeout(function () { if (stop) stop.abort(); }, 30000);
 
-      fetch(usePhp ? "prayer.php" : "/", {
+      fetch(address, {
         method: "POST",
         signal: stop ? stop.signal : undefined,
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: headers,
         body: data
       }).then(function (res) {
         if (!res.ok) {
           /* 503 means prayer.php has no email address in it yet. Say that
              plainly rather than blaming the visitor's connection. */
           var e = new Error("Server replied " + res.status);
-          e.notConfigured = (res.status === 503);
+          e.notConfigured = (mode === "php" && res.status === 503);
           throw e;
+        }
+        /* FormSubmit can answer "OK" and still say inside that it did not send */
+        return mode === "email" ? res.json() : { success: true };
+      }).then(function (reply) {
+        if (String(reply && reply.success) !== "true") {
+          var no = new Error("Not accepted");
+          no.notConfigured = /activat|confirm/i.test(String(reply && reply.message));
+          throw no;
         }
         form.reset();
         ok.hidden = false;

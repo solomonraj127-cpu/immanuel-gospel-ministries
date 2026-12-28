@@ -47,10 +47,18 @@ const CONFIG = {
   //   "netlify" - the site is on Netlify (netlify.app or a domain pointed at it)
   //   "php"     - the site is on GoDaddy or any ordinary web host, and the
   //               address to send to is set inside the file prayer.php
+  //   "email"   - the site is on GitHub Pages. A free service called FormSubmit
+  //               (formsubmit.co) emails each request to prayerEmail below.
   //   "off"     - the site is somewhere that cannot receive forms, such as
   //               GitHub Pages. The Prayer page then shows the church's phone
   //               numbers and emails instead of the form.
   formMode: "off",
+
+  // Where prayer requests are emailed when formMode is "email". The first time,
+  // FormSubmit sends this address one email with a button to confirm. Nothing
+  // is delivered until that button is pressed. If you change the address, the
+  // new one must confirm as well.
+  prayerEmail: "immanuelgospelministriesindia@gmail.com",
 
   /* --------------------------------------------------------------- CONTACT */
   // Leave "" to hide. A blank phone/email disappears from the footer,
