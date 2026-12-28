@@ -482,6 +482,15 @@
       return;
     }
 
+    var second = $("#testimonyVideo"), secondId = String(CONFIG.testimonyVideoId || "").trim();
+    if (second && secondId) {
+      var secondHeading = String(CONFIG.testimonyVideoHeading || "").trim() || "Testimony";
+      second.innerHTML = "<h3>" + esc(secondHeading) + '</h3><article class="videocard">'
+        + mediaButton(secondId, videoUrl(secondId), "Thumbnail for " + secondHeading)
+        + "</article>";
+      second.hidden = false;
+    }
+
     box.hidden = false;
     if (btnRow) btnRow.hidden = false;
     if (grid) grid.classList.remove("tribute--solo");
@@ -780,16 +789,18 @@
     var form = $("#prayerForm"); if (!form) return;
 
     var mode = String(CONFIG.formMode || "netlify").trim();
-    var sendTo = String(CONFIG.prayerEmail || "").trim();
+    var helper = String(CONFIG.prayerHelper || "").trim();
 
     /* nowhere to send a form from here: show how to call or email instead */
-    if (mode === "off" || (mode === "email" && !sendTo)) {
+    if (mode === "off" || (mode === "google" && !helper)) {
       form.closest(".panel").hidden = true;
       $("#prayerContact").hidden = false;
       return;
     }
 
-    $("#formService").hidden = (mode !== "email");
+    /* the Google helper leaves a copy in its owner's Sent folder: say so plainly */
+    $("#formService").hidden = (mode !== "google");
+    $("#formReaders").hidden = (mode === "google");
 
     var ok = $("#formOk"), bad = $("#formBad"), submit = $("#prayerSubmit");
     var badText = bad.textContent;          /* the ordinary "could not be sent" words */
@@ -822,20 +833,9 @@
       /* Netlify takes the form posted back to the site itself. An ordinary
          host such as GoDaddy has no such thing, so there the request goes to
          prayer.php, which emails it on. GitHub Pages can do neither, so there
-         FormSubmit emails it. See "formMode" in config.js. */
+         a small Google helper emails it. See "formMode" in config.js. */
       if (mode === "php") address = "prayer.php";
-      if (mode === "email") {
-        address = "https://formsubmit.co/ajax/" + encodeURIComponent(sendTo);
-        headers = { "Content-Type": "application/json", "Accept": "application/json" };
-        data = JSON.stringify({
-          "Name": fields.get("name").trim() || "(not given)",
-          "Phone or email": fields.get("contact").trim() || "(not given)",
-          "Prayer request": fields.get("request").trim(),
-          _subject: "Prayer request from the website",
-          _template: "box",
-          _honey: fields.get("bot-field")
-        });
-      }
+      if (mode === "google") address = helper;
 
       /* On a very weak signal, stop waiting after 30 seconds and say so. */
       var stop = window.AbortController ? new AbortController() : null;
@@ -854,13 +854,11 @@
           e.notConfigured = (mode === "php" && res.status === 503);
           throw e;
         }
-        /* FormSubmit can answer "OK" and still say inside that it did not send */
-        return mode === "email" ? res.json() : { success: true };
+        /* the Google helper can answer "OK" and still say inside that it did not send */
+        return mode === "google" ? res.json() : { success: true };
       }).then(function (reply) {
         if (String(reply && reply.success) !== "true") {
-          var no = new Error("Not accepted");
-          no.notConfigured = /activat|confirm/i.test(String(reply && reply.message));
-          throw no;
+          throw new Error("Not accepted");
         }
         form.reset();
         ok.hidden = false;
@@ -894,13 +892,221 @@
     });
   }
 
+  /* ---------------------------------------------------------- song book -- */
+  /* Every song is in songs-data.js. The search turns Telugu and Hindi letters
+     into plain English sounds, so "yesayya" finds the Telugu word as well. */
+  var SOUNDS = (function () {
+    var m = {}, i;
+    function set(chars, sounds) {
+      var c = chars.split(" "), s = sounds.split(" ");
+      for (i = 0; i < c.length; i++) m[c[i]] = s[i];
+    }
+    set("\u0C15 \u0C16 \u0C17 \u0C18 \u0C19 \u0C1A \u0C1B \u0C1C \u0C1D \u0C1E \u0C1F \u0C20 \u0C21 \u0C22 \u0C23 \u0C24 \u0C25 \u0C26 \u0C27 \u0C28 \u0C2A \u0C2B \u0C2C \u0C2D \u0C2E \u0C2F \u0C30 \u0C31 \u0C32 \u0C33 \u0C35 \u0C36 \u0C37 \u0C38 \u0C39",
+        "k k g g n c c j j n t t d d n t t d d n p p b b m y r r l l v s s s h");
+    set("\u0915 \u0916 \u0917 \u0918 \u0919 \u091A \u091B \u091C \u091D \u091E \u091F \u0920 \u0921 \u0922 \u0923 \u0924 \u0925 \u0926 \u0927 \u0928 \u092A \u092B \u092C \u092D \u092E \u092F \u0930 \u0932 \u0935 \u0936 \u0937 \u0938 \u0939",
+        "k k g g n c c j j n t t d d n t t d d n p p b b m y r l v s s s h");
+    return m;
+  })();
+  var VOWEL_SOUNDS = ["a", "a", "i", "i", "u", "u", "ru", "", "e", "e", "e", "ai", "o", "o", "o", "au"];
+
+  function songSound(text) {
+    var out = "", open = false, i, c, code, low;
+    for (i = 0; i < text.length; i++) {
+      c = text.charAt(i); code = text.charCodeAt(i);
+      if (SOUNDS[c]) { if (open) out += "a"; out += SOUNDS[c]; open = true; continue; }
+      low = (code >= 0x0C00 && code <= 0x0C7F) ? code - 0x0C00
+          : (code >= 0x0900 && code <= 0x097F) ? code - 0x0900 : -1;
+      if (low === 0x3C) continue;                                       /* Hindi dot below */
+      if (low === 0x4D) { open = false; continue; }                     /* no vowel */
+      if (low >= 0x3E && low <= 0x4C) { out += VOWEL_SOUNDS[low - 0x3D]; open = false; continue; }
+      if (open) { out += "a"; open = false; }
+      if (low >= 0x05 && low <= 0x14) out += VOWEL_SOUNDS[low - 0x05];
+      else if (low === 0x01 || low === 0x02) out += "m";
+      else if (low === 0x03) out += "h";
+      else out += /[a-z0-9]/i.test(c) ? c.toLowerCase() : (c === "'" || c === "\u2019" ? "" : " ");
+    }
+    if (open) out += "a";
+    /* people spell the same sound in different ways: bring them together */
+    return out.replace(/chr/g, "kr").replace(/lujah/g, "luya").replace(/([kgcjtdpbsr])h/g, "$1")
+      .replace(/f/g, "p").replace(/w/g, "v").replace(/z/g, "j").replace(/q/g, "k").replace(/x/g, "ks")
+      .replace(/ee/g, "i").replace(/oo/g, "u").replace(/ou/g, "au").replace(/y(?=[ei])/g, "")
+      .replace(/([a-z])\1+/g, "$1").replace(/([kgtdpbmsvhj])r[iu]/g, "$1ru")
+      .replace(/[mn](?=[^aeiou\s])/g, "n").replace(/h(?![aeiou])/g, "")
+      .replace(/ +/g, " ").trim();
+  }
+
+  function initSongs() {
+    var app = $("#songApp"); if (!app) return;
+    var songs = window.SONGS || [];
+    if (!songs.length) { $("#songProblem").hidden = false; return; }
+
+    var NAMES = { te: "Telugu", hi: "Hindi", en: "English" }, STEP = 30;
+    var finder = $("#songFinder"), view = $("#songView"), input = $("#songSearch");
+    var listEl = $("#songList"), countEl = $("#songCount"), more = $("#songMore"), langs = $("#songLangs");
+    var lang = "all", shown = STEP, results = [], words = [], index = null, listY = 0;
+    var baseTitle = document.title;
+
+    function firstLine(s) { return s[2][0][1][0].split("\t")[0]; }
+    function idOf(s) { return s[0] + "-" + s[1]; }
+    function allLines(s) {
+      var out = [];
+      s[2].forEach(function (v) { v[1].forEach(function (l) { out.push(l.split("\t")[0]); }); });
+      return out;
+    }
+    function buildIndex() {
+      if (index) return;
+      index = songs.map(function (s) {
+        return { s: s, title: " " + songSound(firstLine(s)), body: " " + songSound(allLines(s).join(" \n ")) };
+      });
+    }
+    function plural(n) { return n + (n === 1 ? " song" : " songs"); }
+
+    function search() {
+      var typed = input.value.trim(), found;
+      var inLang = function (s) { return lang === "all" || s[0] === lang; };
+      words = [];
+      if (!typed) {
+        found = songs.filter(inLang);
+      } else if (/^\d+$/.test(typed)) {
+        /* a number: that song first, then the numbers that begin with it */
+        var n = String(+typed);
+        found = songs.filter(function (s) { return inLang(s) && String(s[1]).indexOf(n) === 0; })
+          .sort(function (a, b) { return (String(b[1]) === n) - (String(a[1]) === n); });
+      } else {
+        buildIndex();
+        var q = songSound(typed), packed = q.replace(/ /g, "");
+        words = q ? q.split(" ") : [];
+        found = !q ? [] : index.map(function (e, at) {
+          var all = function (t) { return words.every(function (w) { return t.indexOf(" " + w) > -1; }); };
+          var score = !inLang(e.s) ? 0
+            : e.title.indexOf(" " + q) === 0 ? 6
+            : e.title.indexOf(" " + q) > -1 ? 5
+            : all(e.title) ? 4
+            : e.body.indexOf(" " + q) > -1 ? 3
+            : all(e.body) ? 2
+            : packed.length > 3 && e.body.replace(/ /g, "").indexOf(packed) > -1 ? 1 : 0;
+          return { s: e.s, score: score, at: at };
+        }).filter(function (r) { return r.score; })
+          .sort(function (a, b) { return b.score - a.score || a.at - b.at; })
+          .map(function (r) { return r.s; });
+      }
+      results = found; shown = STEP; draw(typed);
+    }
+
+    /* the line inside the song that matched, when it is not the first line */
+    function matchLine(s) {
+      if (!words.length) return "";
+      var lines = allLines(s), has = function (l) {
+        var t = " " + songSound(l);
+        return words.every(function (w) { return t.indexOf(" " + w) > -1; });
+      };
+      if (has(lines[0])) return "";
+      for (var i = 1; i < lines.length; i++) if (has(lines[i])) return lines[i];
+      return "";
+    }
+
+    function draw(typed) {
+      var part = results.slice(0, shown);
+      listEl.innerHTML = part.map(function (s) {
+        var hit = matchLine(s);
+        return '<li><a class="songrow" href="#' + idOf(s) + '"><span class="songrow__no">' + s[1] + '</span>'
+          + '<span class="songrow__text"><span class="songrow__title" lang="' + s[0] + '">' + esc(firstLine(s)) + '</span>'
+          + (hit ? '<span class="songrow__hit" lang="' + s[0] + '">' + esc(hit) + '</span>' : '')
+          + (s[0] !== "te" && lang === "all" ? '<span class="songrow__lang">' + NAMES[s[0]] + '</span>' : '')
+          + '</span></a></li>';
+      }).join("");
+      countEl.textContent = !results.length
+        ? "No songs found. Please check the spelling, or try fewer words or the song number."
+        : typed ? plural(results.length) + " found" : plural(results.length);
+      more.hidden = results.length <= shown;
+    }
+
+    /* ---- one song ---- */
+    var size = 0;
+    try { size = Math.max(-1, Math.min(4, +localStorage.getItem("songSize") || 0)); } catch (e) { /* private window */ }
+    function applySize() {
+      view.style.setProperty("--song-size", (1.15 + size * 0.15).toFixed(2) + "rem");
+      var a = $("#songSmaller"), b = $("#songBigger");
+      if (a) a.disabled = size <= -1;
+      if (b) b.disabled = size >= 4;
+    }
+    function label(l) {
+      return l === "P" ? '<span lang="te">\u0C2A\u0C32\u0C4D\u0C32\u0C35\u0C3F</span>'
+        : l === "A" ? '<span lang="te">\u0C05.\u0C2A.</span>' : esc(l);
+    }
+    function showSong(s) {
+      var group = songs.filter(function (x) { return x[0] === s[0]; }), at = group.indexOf(s);
+      var step = function (x, words) {
+        return x ? '<a class="btn btn--ghost" href="#' + idOf(x) + '">' + words + ' (' + x[1] + ')</a>' : "";
+      };
+      view.innerHTML = '<div class="songbar"><a class="btn btn--ghost" href="#songs">&larr; All songs</a>'
+        + '<div class="songbar__size"><button class="btn btn--ghost" type="button" id="songSmaller" aria-label="Smaller text">A&minus;</button>'
+        + '<button class="btn btn--ghost" type="button" id="songBigger" aria-label="Bigger text">A+</button></div></div>'
+        + '<div class="panel song"><h2 tabindex="-1" id="songTitle"><span class="song__no">' + NAMES[s[0]] + " song " + s[1] + '</span>'
+        + '<span class="song__name" lang="' + s[0] + '">' + esc(firstLine(s)) + '</span></h2>'
+        + s[2].map(function (v) {
+            return '<div class="stanza"><div class="stanza__label">' + label(v[0]) + '</div><div class="stanza__lines" lang="' + s[0] + '">'
+              + v[1].map(function (l) {
+                  var p = l.split("\t");
+                  return '<p>' + esc(p[0]) + (p[1] ? ' <span class="stanza__back">' + esc(p[1]) + '</span>' : '') + '</p>';
+                }).join("") + '</div></div>';
+          }).join("") + '</div>'
+        + '<div class="btn-row songnav">' + step(group[at - 1], "Previous") + step(group[at + 1], "Next") + '</div>';
+      applySize();
+      $("#songSmaller").addEventListener("click", function () { resize(-1); });
+      $("#songBigger").addEventListener("click", function () { resize(1); });
+      if (!finder.hidden) listY = window.pageYOffset;
+      finder.hidden = true; view.hidden = false; view.setAttribute("data-id", idOf(s));
+      document.title = NAMES[s[0]] + " song " + s[1] + ": " + firstLine(s) + " | Immanuel Gospel Ministries";
+      jump(Math.max(0, app.getBoundingClientRect().top + window.pageYOffset - 130));
+      $("#songTitle").focus({ preventScroll: true });
+    }
+    function resize(by) {
+      size = Math.max(-1, Math.min(4, size + by)); applySize();
+      try { localStorage.setItem("songSize", size); } catch (e) { /* private window */ }
+    }
+    function jump(y) {
+      var root = document.documentElement; root.style.scrollBehavior = "auto";
+      window.scrollTo(0, y); root.style.scrollBehavior = "";
+    }
+
+    function route() {
+      var id = location.hash.slice(1), hit = songs.filter(function (s) { return idOf(s) === id; })[0];
+      if (hit) { showSong(hit); return; }
+      var back = !view.hidden, last = back ? view.getAttribute("data-id") : "";
+      view.hidden = true; view.innerHTML = ""; finder.hidden = false; document.title = baseTitle;
+      if (back) { jump(listY); var row = last && $('a[href="#' + last + '"]', listEl); (row || input).focus({ preventScroll: true }); }
+    }
+
+    langs.innerHTML = [["all", "All"], ["te", "Telugu"], ["hi", "Hindi"], ["en", "English"]].map(function (l) {
+      return '<button class="chip" type="button" data-lang="' + l[0] + '" aria-pressed="' + (l[0] === lang) + '">' + l[1] + '</button>';
+    }).join("");
+    langs.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      lang = b.getAttribute("data-lang");
+      $$("button", langs).forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      search();
+    });
+    var wait;
+    input.addEventListener("input", function () { clearTimeout(wait); wait = setTimeout(search, 160); });
+    $("#songForm").addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(wait); search(); input.blur(); });
+    more.addEventListener("click", function () {
+      var from = shown; shown += STEP; draw(input.value.trim());
+      var next = $$("a", listEl)[from]; if (next) next.focus({ preventScroll: true });
+    });
+    window.addEventListener("hashchange", route);
+
+    search(); route();
+    setTimeout(buildIndex, 600);          /* ready before the first letter is typed */
+  }
+
   /* ------------------------------------------------------------- start -- */
   function start() {
     renderLiveBar();
     setupNav();
     fillCommon();
     initArch(); initHome(); initHomeVideo(); initLive(); initMoments(); initEvents();
-    initGive(); initVisit(); initPrayer(); initGallery(); initChurchVideo(); tellSearchEngines();
+    initGive(); initVisit(); initPrayer(); initGallery(); initChurchVideo(); initSongs(); tellSearchEngines();
     noteIfNoEmbed();
     /* keep the bar honest if a tab is left open across the start of a service */
     setInterval(function () { renderLiveBar(); updateLiveDot(); }, 30000);

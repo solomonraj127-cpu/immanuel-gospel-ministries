@@ -23,7 +23,7 @@ const CONFIG = {
     motto:     "Living for Christ",            // Your motto
     since:     "1985",                         // Year the church began
     pastor:    "Pastor Immanuel Raj",          // Pastor's name
-    pastorWith:"Parimala Neelima",             // Shown as "with ..." under the name
+    pastorWith:"wife Parimala Neelima",        // Shown as "with ..." under the name
     address:   "2-20-81/35/A, Chilka Nagar Main Rd, Mallikarjuna Nagar, Uppal, Hyderabad, Telangana 500039, India",
 
     // The exact spot of the church, copied from its own page on Google Maps.
@@ -47,24 +47,24 @@ const CONFIG = {
   //   "netlify" - the site is on Netlify (netlify.app or a domain pointed at it)
   //   "php"     - the site is on GoDaddy or any ordinary web host, and the
   //               address to send to is set inside the file prayer.php
-  //   "email"   - the site is on GitHub Pages. A free service called FormSubmit
-  //               (formsubmit.co) emails each request to prayerEmail below.
+  //   "google"  - the site is on GitHub Pages. A small helper inside a
+  //               Google account emails each request to the church.
+  //               Its address goes in prayerHelper below.
   //   "off"     - the site is somewhere that cannot receive forms, such as
   //               GitHub Pages. The Prayer page then shows the church's phone
   //               numbers and emails instead of the form.
   formMode: "off",
 
-  // Where prayer requests are emailed when formMode is "email". The first time,
-  // FormSubmit sends this address one email with a button to confirm. Nothing
-  // is delivered until that button is pressed. If you change the address, the
-  // new one must confirm as well.
-  prayerEmail: "immanuelgospelministriesindia@gmail.com",
+  // The web address of the Google helper, used when formMode is "google".
+  // It starts with https://script.google.com/ and ends with /exec
+  // The email address it sends to is set inside the helper itself.
+  prayerHelper: "",
 
   /* --------------------------------------------------------------- CONTACT */
   // Leave "" to hide. A blank phone/email disappears from the footer,
   // the Visit page and the Prayer page automatically.
   contact: {
-    phone:  "+91 96404 09279",                        // Main number
+    phone:  "+91 96404 09270",                        // Main number
     phone2: "+91 96404 08971",                        // Second number. "" hides it.
     email:  "immanuelgospelministriesindia@gmail.com",
     email2: "Igmindia7@gmail.com",                    // Second address. "" hides it.
@@ -78,9 +78,9 @@ const CONFIG = {
     // THE SUNDAY SERVICE.
     // These two times also drive the live notice, the countdown and the
     // "Next service" date, so keep them right.
-    sundayStart: "10:00",    // Sunday service starts
+    sundayStart: "10:30",    // Sunday service starts
     sundayEnd:   "13:00",    // Sunday service ends
-    noticeBeforeMinutes: 15, // Show "starting soon" this many minutes early (9:45)
+    noticeBeforeMinutes: 15, // Show "starting soon" this many minutes early (10:15)
 
     // THE OTHER MEETINGS IN THE WEEK.
     // Spell the day in full: Monday Tuesday Wednesday Thursday Friday
@@ -156,6 +156,12 @@ const CONFIG = {
   // to fall back to the video's own title and date from the list above.
   homeVideoHeading: "Remembering our founders",
   homeVideoNote:    "Rev. E. Jayaraj and I. Param Jyothi - 36th anniversary tribute",
+
+  // A second video under the first: I. Param Jyothi's life story and testimony.
+  // The id is the part of the YouTube link after youtu.be/  Leave it empty
+  // ("") to hide this video.
+  testimonyVideoId:      "Lcu4jauMpKc",
+  testimonyVideoHeading: "I. Param Jyothi: life story and testimony",
 
   // The founders' testimony, shown beside the tribute video. Each line in
   // quotes below is one paragraph on the page. Empty the list - like this,
