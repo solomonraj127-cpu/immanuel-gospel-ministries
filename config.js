@@ -26,9 +26,14 @@ const CONFIG = {
     pastorWith:"wife Pastor Parimala Neelima",        // Shown as "with ..." under the name
     address:   "2-20-81/35/A, Chilka Nagar Main Rd, Mallikarjuna Nagar, Uppal, Hyderabad, Telangana 500039, India",
 
-    // The exact spot of the church, copied from its own page on Google Maps.
-    // This is what the map pin and the "Get directions" button use. Leave both
-    // blank ("") and they fall back to searching for the address above, which
+    // The church's own entry on Google Maps, so the map and the directions show
+    // its name: https://maps.app.goo.gl/28rDYtu3Y69ZTnjz6
+    // These two numbers come from that entry. Please leave them as they are.
+    mapCid:     "3510500928290134750",
+    mapPlaceId: "ChIJN6nkikyZyzsR3ppprv7NtzA",
+
+    // The exact spot of the same entry, used if the two above are blank ("").
+    // If these are blank too, the map searches for the address above, which
     // can point at the road instead of the building.
     mapLat:    "17.4164098",
     mapLng:    "78.5633394",

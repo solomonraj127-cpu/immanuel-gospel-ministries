@@ -351,6 +351,7 @@
     if (c.mapLat && c.mapLng) {
       church.geo = { "@type": "GeoCoordinates", latitude: Number(c.mapLat), longitude: Number(c.mapLng) };
     }
+    if (c.mapCid) church.hasMap = "https://www.google.com/maps?cid=" + c.mapCid;
     var tag = document.createElement("script");
     tag.type = "application/ld+json";
     tag.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": [
@@ -773,14 +774,20 @@
     var exact = (lat && lng);
     var place = exact ? (lat + "," + lng) : address;
 
+    /* The church's own Google Maps entry shows its name, not just a pin. */
+    var cid = String(CONFIG.church.mapCid || "").trim();
+    var placeId = String(CONFIG.church.mapPlaceId || "").trim();
+
     /* the About page and the Visit page both show the map */
-    var mapUrl = "https://www.google.com/maps?q=" + encodeURIComponent(place)
-               + (exact ? "&z=17" : "") + "&output=embed";
+    var mapUrl = "https://www.google.com/maps?"
+               + (cid ? "cid=" + encodeURIComponent(cid) : "q=" + encodeURIComponent(place))
+               + (cid || exact ? "&z=17" : "") + "&output=embed";
     $$("[data-map]").forEach(function (map) {
       if (map.getAttribute("src") !== mapUrl) map.src = mapUrl;
     });
     $$("[data-directions]").forEach(function (link) {
-      link.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place);
+      link.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place)
+                + (placeId ? "&destination_place_id=" + encodeURIComponent(placeId) : "");
     });
   }
 
